@@ -67,9 +67,9 @@ const render = (params: URLSearchParams): void => {
   const config = parseConfig(params)
 
   // Calendar mode: the names come from the school's birthday feed (see below).
-  if (params.get('feed')) fromFeed(params)
-  else showNames(config.names)
   setLine('message', config.message)
+  if (params.get('feed')) fromFeed(params, config.message)
+  else showNames(config.names)
   setLine('from', formatSignature(config.from))
 
   document.title = config.name ? `Happy Birthday, ${config.name}!` : 'Happy Birthday!'
@@ -93,7 +93,7 @@ const ymd = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-$
 const ordinal = (n: number): string =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 
-const fromFeed = (params: URLSearchParams): void => {
+const fromFeed = (params: URLSearchParams, wish: string): void => {
   const feed = params.get('feed') ?? ''
   const unitDays = ({ days: 1, weeks: 7, months: 30 } as Record<string, number>)[params.get('unit') ?? 'weeks'] ?? 7
   const rangeParam = params.get('range')
@@ -127,13 +127,13 @@ const fromFeed = (params: URLSearchParams): void => {
         return [] as Birthday[]
       }
     })
-    .then((list) => showFeed(list, show, range))
+    .then((list) => showFeed(list, show, range, wish))
     .finally(() => {
       document.documentElement.dataset.state = 'ready'
     })
 }
 
-const showFeed = (list: Birthday[], show: string, range: number): void => {
+const showFeed = (list: Birthday[], show: string, range: number, wish: string): void => {
   const now = new Date()
   const day = (k: number): string => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + k))
   const today = day(0)
@@ -153,6 +153,13 @@ const showFeed = (list: Birthday[], show: string, range: number): void => {
     if (pill) pill.hidden = true
     return
   }
+  // The wish is for today's (and, on Fridays, the weekend's) birthdays; upcoming
+  // ones get a countdown instead.
+  const countdown = (b: Birthday): string => {
+    const [y, m, d] = b.date.split('-').map(Number)
+    const days = Math.round((new Date(y, m - 1, d).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5)
+    return days === 1 ? 'Tomorrow!' : `${days} days to go!`
+  }
   const label = (b: Birthday): [string, string] => {
     const [y, m, d] = b.date.split('-').map(Number)
     const when = new Date(y, m - 1, d)
@@ -166,6 +173,8 @@ const showFeed = (list: Birthday[], show: string, range: number): void => {
     (i) => {
       const [top, when] = label(entries[i])
       if (eyebrow) eyebrow.textContent = top
+      const upcoming = entries[i].date !== today && !weekend.has(entries[i].date)
+      setLine('message', upcoming ? countdown(entries[i]) : wish)
       if (pill) {
         pill.textContent = when
         pill.hidden = false
