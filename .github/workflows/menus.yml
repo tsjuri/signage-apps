@@ -1,8 +1,9 @@
 name: Update school menus
 
-# Every morning: read the district's menu pages (tools/fetch-menus.mjs), save
-# them as data/ocsd-menus.json and republish the site so the OCSD Menu app on
-# the screens shows them. The daily commit also keeps this scheduled job alive
+# Every morning: fetch the district menus from the OCSD Menus Apps Script
+# (tools/fetch-menus.mjs; the script's URL is the repository variable
+# MENU_FEED_URL), save them as data/ocsd-menus.json and republish the site so
+# the OCSD Menu app on the screens shows them. The daily commit also keeps this scheduled job alive
 # (GitHub pauses schedules in repositories without activity for 60 days).
 on:
   schedule:
@@ -25,7 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Read the menu pages
+      - name: Fetch the menus
+        env:
+          MENU_FEED_URL: ${{ vars.MENU_FEED_URL }}
         run: node tools/fetch-menus.mjs
       - name: Save and republish
         env:

@@ -1,8 +1,10 @@
-/* OCSD Menu — five rolling school days from the district's own menu pages.
+/* OCSD Menu — five rolling school days from the district's own menus.
  *
- * The menus are read every morning from onteora.k12.ny.us (Food Services →
- * Menus) by a scheduled GitHub job (tools/fetch-menus.mjs) and published with
- * this site as ../data/ocsd-menus.json. Nothing to upload, no calendar.
+ * Food Services publishes the menus as iCal feeds on onteora.k12.ny.us; a
+ * Google account subscribes to them, the OCSD Menus Apps Script
+ * (apps-script/OCSDMenus.gs) reads them, and a GitHub job fetches that every
+ * morning (tools/fetch-menus.mjs) and publishes it with this site as
+ * ../data/ocsd-menus.json. Nothing to upload.
  *
  * Settings arrive in the URL (Anthias builds it from the app's settings form):
  *   meal   elementary-lunch (default) | elementary-breakfast | mshs-lunch | mshs-breakfast
