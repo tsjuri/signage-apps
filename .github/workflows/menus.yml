@@ -1,0 +1,41 @@
+name: Update school menus
+
+# Every morning: read the district's menu pages (tools/fetch-menus.mjs), save
+# them as data/ocsd-menus.json and republish the site so the OCSD Menu app on
+# the screens shows them. The daily commit also keeps this scheduled job alive
+# (GitHub pauses schedules in repositories without activity for 60 days).
+on:
+  schedule:
+    - cron: '15 10 * * *' # 5:15 EST / 6:15 EDT
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: menus
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the menu pages
+        run: node tools/fetch-menus.mjs
+      - name: Save and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/ocsd-menus.json 2>/dev/null || exit 0
+          if git diff --cached --quiet; then echo "No changes."; exit 0; fi
+          git config user.name "school-menus-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update school menus"
+          git push
+          # A push made by this job doesn't start other workflows, so start the site build here.
+          gh workflow run pages.yml --ref main

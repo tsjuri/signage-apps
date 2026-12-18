@@ -214,6 +214,8 @@ writeFileSync(
 )
 // Shared images (banner photos etc.), served at <site>/media/<file>.
 if (existsSync(join(ROOT, 'media'))) cpSync(join(ROOT, 'media'), join(SITE, 'media'), { recursive: true })
+// Data the apps read (e.g. data/ocsd-menus.json, refreshed daily by .github/workflows/menus.yml).
+if (existsSync(join(ROOT, 'data'))) cpSync(join(ROOT, 'data'), join(SITE, 'data'), { recursive: true })
 writeFileSync(
   join(SITE, 'index.html'),
   `<!doctype html><meta charset="utf-8"><title>signage-apps</title>
